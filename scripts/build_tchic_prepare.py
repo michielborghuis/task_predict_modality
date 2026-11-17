@@ -7,7 +7,6 @@ by content hash. Logs and runtime identities remain under the selected target.
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import subprocess
 
@@ -27,8 +26,17 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def verify_dependency():
+def prepare_dependency():
     dep = ROOT / ".dependencies/datasets-106edbde"
+    if not (dep / ".git").is_dir():
+        dep.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([
+            "git", "clone", "--filter=blob:none", "--no-checkout",
+            "https://github.com/openproblems-bio/datasets.git", str(dep),
+        ], check=True)
+        subprocess.run([
+            "git", "-C", str(dep), "checkout", "--detach", PIN,
+        ], check=True)
     actual = subprocess.check_output(["git", "--no-optional-locks", "-C", str(dep), "rev-parse", "HEAD"], text=True).strip()
     if actual != PIN:
         raise RuntimeError(f"Expected datasets {PIN}, found {actual}")
@@ -42,12 +50,11 @@ def main():
     cache = Path("/home/michiel/.apptainer/cache/nextflow_tchic")
     parser.add_argument("--base-r", type=Path, default=cache / "openproblems-base_r-1.img")
     parser.add_argument("--base-python", type=Path, default=cache / "openproblems-base_python-1.img")
-    parser.add_argument("--runtime-only", action="store_true")
     args = parser.parse_args()
     target = (ROOT / args.target).resolve()
     runtime = target / "runtime"
     runtime.mkdir(parents=True, exist_ok=True)
-    verify_dependency()
+    prepare_dependency()
     if "0.9.7" not in subprocess.check_output(["viash", "--version"], text=True):
         raise RuntimeError("This build requires Viash 0.9.7")
     config_path = ROOT / "src/data_processors/process_dataset/config.vsh.yaml"
@@ -59,12 +66,9 @@ def main():
 
     def run(command, name):
         print("RUN", command, flush=True)
-        prior = (runtime / "commands.jsonl").read_text().splitlines() if (runtime / "commands.jsonl").exists() else []
-        log_path = runtime / f"{len(prior) + 1:02d}_{name}"
+        log_path = runtime / name
         with log_path.open("w") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
-        with (runtime / "commands.jsonl").open("a") as record:
-            record.write(json.dumps({"command": command, "exit_code": result.returncode, "log": str(log_path)}) + "\n")
         if result.returncode:
             print(log_path.read_text()[-12000:], flush=True)
             raise RuntimeError(f"Command failed ({result.returncode}); see {log_path}")
@@ -93,8 +97,6 @@ def main():
     run(["apptainer", "exec", "--cleanenv", "--no-home", str(image), "/opt/tchic-python/bin/python", "-m", "pip", "freeze"], "python_packages.txt")
     run(["apptainer", "exec", "--cleanenv", "--no-home", str(image), "Rscript", "-e",
          'cat(R.version.string,"\\n"); for(p in c("anndata","reticulate","Matrix")) cat(p,as.character(packageVersion(p)),"\\n"); print(reticulate::py_config())'], "r_python_versions.txt")
-    if args.runtime_only:
-        return
     repository = ROOT / ".dependencies/datasets-106edbde"
     dependency_target = repository / "target_viash097"
     dependency_config = dependency_target / "nextflow/normalization/log_cp/.config.vsh.yaml"
@@ -112,7 +114,15 @@ def main():
     elif dependency_target.exists():
         raise RuntimeError(f"Incomplete dependency target exists; refusing to overwrite it: {dependency_target}")
     else:
-        run(["bash", "scripts/bootstrap_tchic_datasets.sh", str(dependency_target)], "build_dependency.log")
+        run([
+            "viash", "ns", "build",
+            "--src", str(repository / "src/normalization/log_cp"),
+            "--target", str(dependency_target),
+            "--query", "^normalization/log_cp$",
+            "--runner", "executable|nextflow",
+            "--engine", "native",
+            "--config_mod", '.engines += [{"type":"native"}]',
+        ], "build_dependency.log")
     # Viash 0.9.7 resolves local repositories from the checkout root, not the built target.
     mod = '.repositories[.name == "tchic_datasets_106edbde"].path := "/' + str(repository.relative_to(ROOT)) + '"'
     run(["viash", "ns", "build", "--query", "^data_processors/(prepare_tchic_input|process_dataset)$",
@@ -126,7 +136,7 @@ def main():
     sources = ["src/data_processors/prepare_tchic_input/script.py", "src/data_processors/process_dataset/script.R",
                "src/data_processors/process_dataset/config.vsh.yaml", "src/workflows/prepare_tchic/main.nf",
                "src/workflows/prepare_tchic/config.vsh.yaml", "src/workflows/prepare_tchic/runtime.config",
-               "scripts/bootstrap_tchic_datasets.sh"]
+               "scripts/build_tchic_prepare.py"]
     lock["source_sha256"] = {path: sha256(ROOT / path) for path in sources}
     artifacts = ["nextflow/workflows/prepare_tchic/main.nf", "nextflow/data_processors/prepare_tchic_input/main.nf",
                  "nextflow/data_processors/process_dataset/main.nf",
