@@ -1,4 +1,4 @@
-# T-ChIC preparation and benchmark
+# T-ChIC H3K4me3 to GEX preparation
 
 This route prepares H3K4me3 counts and unspliced RNA for the OpenProblems
 modality prediction benchmark. It currently supports H3K4me3 only.
@@ -27,9 +27,11 @@ Viash 0.9.7, Nextflow and Apptainer must be available.
 python scripts/build_tchic_prepare.py --target target_tchic_prepare
 ```
 
-This builds the preparation components and processor container. It uses the
-datasets dependency pinned to commit `106edbdeae9775d71bdfb4e2dcca67e187dc843b`.
+This builds the preparation components and processor container. It uses the datasets dependency pinned to commit `106edbdeae9775d71bdfb4e2dcca67e187dc843b`.
 Build records are saved in `target_tchic_prepare/runtime/`.
+
+The R and Python container files must already exist at the paths that are configured in `scripts/build_tchic_prepare.py`.
+The recipe for that is at `src/data_processors/process_dataset/runtime.def`.
 
 ## Prepare data
 
@@ -46,34 +48,12 @@ The four files are saved under:
 Container paths are set in `src/workflows/prepare_tchic/runtime.config`.
 These paths refer to the current local installation.
 
-## Run the benchmark
-
-Edit `scripts/run_benchmark/run_tchic_local.sh`. Select the same `DATASET`
-and `PREPARATION_NUMBER`, and choose an unused `RUN_NUMBER`.
-
-```bash
-bash scripts/run_benchmark/run_tchic_local.sh
-```
-
-The current setup runs `mean_per_gene` and the official correlation and error
-metrics. It uses the existing `target_benchmark_complete` build and
-`scripts/run_benchmark/mean_per_gene.config`. That configuration also points
-the correlation metric to Python in the local `thesis` environment.
-Other methods may need different runtime settings.
-
-Results are saved under:
-`outputs/tchic/runs/<DATASET>/<METHOD>_<RUN_NUMBER>/publish/`.
-
-The five outputs are `score_uns.yaml`, `dataset_uns.yaml`,
-`method_configs.yaml`, `metric_configs.yaml` and `task_info.yaml`.
-Nextflow also publishes a workflow state file.
-
-Both scripts protect existing output directories and save run details and logs.
-
 ## Checked execution
 
 - 2026-11-05 - `preparation_001`: all 6 processes completed successfully.
-- 2026-11-05 - `mean_per_gene_004`: all 9 processes completed successfully.
+- 2026-11-18 - `preparation_002`: all 6 processes completed successfully.
 
-This shows success for the local route with this dataset and baseline. Earlier runs and checks are recorded under
+Preparation creates the four benchmark input files.
+
+Earlier runs and checks are saved in
 `outputs/tchic/runs/real_20261023_124600/verification/`.
