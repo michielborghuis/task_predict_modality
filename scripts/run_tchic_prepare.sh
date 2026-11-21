@@ -6,7 +6,7 @@ REPO=$(git rev-parse --show-toplevel)
 SCRIPT=$(realpath "${BASH_SOURCE[0]}")
 
 DATASET="h3k4me3_genelevel_dev"
-PREPARATION_NUMBER="001"
+PREPARATION_NUMBER="002"
 MARK="H3K4me3"
 MAX_TEST_CELLS="-1"
 
