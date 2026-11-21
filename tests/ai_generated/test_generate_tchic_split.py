@@ -12,7 +12,10 @@ import pandas as pd
 from scipy import sparse
 
 
-SCRIPT_PATH = Path(__file__).parents[1] / "script.py"
+SCRIPT_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "src/data_processors/generate_tchic_split/script.py"
+)
 SPEC = importlib.util.spec_from_file_location("generate_tchic_split", SCRIPT_PATH)
 split = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(split)

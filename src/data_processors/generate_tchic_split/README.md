@@ -39,5 +39,5 @@ python src/data_processors/generate_tchic_split/compare_splits.py \
 Run the small tests:
 
 ```bash
-python src/data_processors/generate_tchic_split/tests/test_generate_tchic_split.py
+python tests/ai_generated/test_generate_tchic_split.py
 ```
