@@ -6,11 +6,11 @@ set -euo pipefail # bash settings
 REPO=$(git rev-parse --show-toplevel)
 SCRIPT=$(realpath "${BASH_SOURCE[0]}")
 
-METHOD="mean_per_gene"
-RUN_NUMBER="004"
+METHOD="zeros"
+RUN_NUMBER="002"
 DATASET="h3k4me3_genelevel_dev"
 
-PREPARATION_NUMBER="001"
+PREPARATION_NUMBER="002"
 
 PREPARED="$REPO/outputs/tchic/prepared/$DATASET/preparation_$PREPARATION_NUMBER/published" # 4 input files
 RUNTIME="$REPO/scripts/run_benchmark/mean_per_gene.config" # runtime configs
