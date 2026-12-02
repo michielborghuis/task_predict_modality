@@ -6,8 +6,8 @@ set -euo pipefail # bash settings
 REPO=$(git rev-parse --show-toplevel)
 SCRIPT=$(realpath "${BASH_SOURCE[0]}")
 
-METHOD="zeros"
-RUN_NUMBER="002"
+METHOD="random_predict"
+RUN_NUMBER="001"
 DATASET="h3k4me3_genelevel_dev"
 
 PREPARATION_NUMBER="002"
