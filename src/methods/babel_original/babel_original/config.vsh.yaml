@@ -1,0 +1,26 @@
+__merge__: /src/api/wf_method.yaml
+name: babel_original
+label: BABEL (T-ChIC)
+summary: Predict unspliced RNA from H3K4me3 with BABEL.
+description: |
+  This workflow trains BABEL on paired H3K4me3 and unspliced RNA data.
+  It uses the trained model to predict RNA for new cells.
+references:
+  doi: 10.1073/pnas.2023070118
+links:
+  repository: https://github.com/wukevin/babel
+
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+
+dependencies:
+  - name: methods/babel_original_train
+  - name: methods/babel_original_predict
+
+runners:
+  - type: nextflow
+    directives:
+      # Workflow label used by the repository's config check.
+      label: [lowtime, lowmem, lowcpu]
