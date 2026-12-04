@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Tuple, Union
 
 import torch
 from torch import nn
@@ -248,3 +248,179 @@ class ChromDecoder(nn.Module):
         # if retval3:
         #     retval.append(torch.cat(retval3, dim=1))
         # return tuple(retval)
+
+
+class SplicedAutoEncoder(nn.Module):
+    """
+    Spliced Autoencoder - where we have 4 parts (2 encoders, 2 decoders) that are all combined
+    This does not work when you have chromsome split features
+    """
+
+    def __init__(
+        self,
+        input_dim1: int,
+        input_dim2: int,
+        hidden_dim: int = 16,
+        final_activations1: list = [activations.Exp(), nn.Softplus()],
+        final_activations2=[activations.Exp(), nn.Softplus(), nn.Sigmoid()],
+        flat_mode: bool = False,  # Controls if we have to re-split inputs
+        seed=182822,
+    ):
+        super().__init__()
+        torch.manual_seed(seed)
+
+        self.flat_mode = flat_mode
+        self.input_dim1 = input_dim1
+        self.input_dim2 = input_dim2
+        self.num_outputs1 = (
+            len(final_activations1)
+            if isinstance(final_activations1, (list, set, tuple))
+            else 1
+        )
+        self.num_outputs2 = (
+            len(final_activations2)
+            if isinstance(final_activations2, (list, set, tuple))
+            else 1
+        )
+
+        self.encoder1 = Encoder(num_inputs=input_dim1, num_units=hidden_dim)
+        self.encoder2 = Encoder(num_inputs=input_dim2, num_units=hidden_dim)
+
+        self.decoder1 = Decoder(
+            num_outputs=input_dim1,
+            num_units=hidden_dim,
+            final_activation=final_activations1,
+        )
+        self.decoder2 = Decoder(
+            num_outputs=input_dim2,
+            num_units=hidden_dim,
+            final_activation=final_activations2,
+        )
+
+    def split_catted_input(self, x):
+        """
+        Split catted input data to expected sizes
+        """
+        return torch.split(x, [self.input_dim1, self.input_dim2], dim=-1)
+
+    def _combine_output_and_encoded(self, decoded, encoded, num_outputs: int):
+        """
+        Combines the output and encoded in a single output
+        """
+        if num_outputs > 1:
+            retval = *decoded, encoded
+        else:
+            if isinstance(decoded, tuple):
+                decoded = decoded[0]
+            retval = decoded, encoded
+        assert isinstance(retval, (list, tuple))
+        assert isinstance(
+            retval[0], (torch.TensorType, torch.Tensor)
+        ), f"Expected tensor but got {type(retval[0])}"
+        return retval
+
+    def forward_single(
+        self, x, size_factors=None, in_domain: int = 1, out_domain: int = 1
+    ):
+        """
+        Return output of a single domain combination
+        """
+        assert in_domain in [1, 2] and out_domain in [1, 2]
+
+        encoder = self.encoder1 if in_domain == 1 else self.encoder2
+        decoder = self.decoder1 if out_domain == 1 else self.decoder2
+        num_non_latent_out = self.num_outputs1 if out_domain == 1 else self.num_outputs2
+
+        encoded = encoder(x)
+        decoded = decoder(encoded)
+        return self._combine_output_and_encoded(decoded, encoded, num_non_latent_out)
+
+    def forward(self, x, size_factors=None, mode: Union[None, Tuple[int, int]] = None):
+        if self.flat_mode:
+            x = self.split_catted_input(x)
+        assert isinstance(x, (tuple, list))
+        assert len(x) == 2, "There should be two inputs to spliced autoencoder"
+        encoded1 = self.encoder1(x[0])
+        encoded2 = self.encoder2(x[1])
+
+        decoded11 = self.decoder1(encoded1)
+        retval11 = self._combine_output_and_encoded(
+            decoded11, encoded1, self.num_outputs1
+        )
+        decoded12 = self.decoder2(encoded1)
+        retval12 = self._combine_output_and_encoded(
+            decoded12, encoded1, self.num_outputs2
+        )
+        decoded22 = self.decoder2(encoded2)
+        retval22 = self._combine_output_and_encoded(
+            decoded22, encoded2, self.num_outputs2
+        )
+        decoded21 = self.decoder1(encoded2)
+        retval21 = self._combine_output_and_encoded(
+            decoded21, encoded2, self.num_outputs1
+        )
+
+        if mode is None:
+            return retval11, retval12, retval21, retval22
+        retval_dict = {
+            (1, 1): retval11,
+            (1, 2): retval12,
+            (2, 1): retval21,
+            (2, 2): retval22,
+        }
+        if mode not in retval_dict:
+            raise ValueError(f"Invalid mode code: {mode}")
+        return retval_dict[mode]
+
+
+class AssymSplicedAutoEncoder(SplicedAutoEncoder):
+    """
+    Assymmetric spliced autoencoder where branch 2 is a chrom AE
+    """
+
+    def __init__(
+        self,
+        input_dim1: int,
+        input_dim2: List[int],
+        hidden_dim: int = 16,
+        final_activations1: list = [activations.Exp(), activations.ClippedSoftplus()],
+        final_activations2=nn.Sigmoid(),
+        flat_mode: bool = True,  # Controls if we have to re-split inputs
+        seed: int = 182822,
+    ):
+        # https://stackoverflow.com/questions/9575409/calling-parent-class-init-with-multiple-inheritance-whats-the-right-way
+        nn.Module.__init__(self)
+        torch.manual_seed(seed)
+
+        self.flat_mode = flat_mode
+        self.input_dim1 = input_dim1
+        self.input_dim2 = input_dim2
+        self.num_outputs1 = (
+            len(final_activations1)
+            if isinstance(final_activations1, (list, set, tuple))
+            else 1
+        )
+        self.num_outputs2 = (
+            len(final_activations2)
+            if isinstance(final_activations2, (list, set, tuple))
+            else 1
+        )
+
+        self.encoder1 = Encoder(num_inputs=input_dim1, num_units=hidden_dim)
+        self.encoder2 = ChromEncoder(num_inputs=input_dim2, latent_dim=hidden_dim)
+
+        self.decoder1 = Decoder(
+            num_outputs=input_dim1,
+            num_units=hidden_dim,
+            final_activation=final_activations1,
+        )
+        self.decoder2 = ChromDecoder(
+            num_outputs=input_dim2,
+            latent_dim=hidden_dim,
+            final_activations=final_activations2,
+        )
+
+    def split_catted_input(self, x):
+        """Split the input into chunks that goes to each input to model"""
+        a, b = torch.split(x, [self.input_dim1, sum(self.input_dim2)], dim=-1)
+        return (a, torch.split(b, self.input_dim2, dim=-1))
