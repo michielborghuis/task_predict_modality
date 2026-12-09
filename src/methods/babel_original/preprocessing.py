@@ -66,3 +66,19 @@ def normalize_count_table(
         sc.pp.scale(x, zero_center=True, copy=False)
 
     return x
+
+def clip_rna_input(x: AnnData, clip: float = 0.5) -> None:
+    """Clip the scaled RNA encoder input."""
+    if clip > 0:
+        assert isinstance(clip, float) and 0.0 < clip < 50.0
+        logging.info(f"Clipping to {clip} percentile")
+        clip_low, clip_high = np.percentile(
+            x.X.flatten(), [clip, 100.0 - clip]
+        )
+        if clip_low == clip_high == 0:
+            logging.warning("Skipping clipping, as clipping intervals are 0")
+        else:
+            assert clip_low < clip_high, (
+                f"Got discordant values for clipping ends: {clip_low} {clip_high}"
+            )
+            x.X = np.clip(x.X, clip_low, clip_high)
