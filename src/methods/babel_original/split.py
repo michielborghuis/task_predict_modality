@@ -1,4 +1,5 @@
 import scanpy as sc
+from torch.utils.data import Subset
 
 
 def get_leiden_labels(size_norm_counts):
@@ -24,3 +25,11 @@ def get_train_valid_indices(cluster_labels):
     assert train_idx, "Got empty training split"
     assert valid_idx, "Got empty validation split"
     return train_idx, valid_idx
+
+def split_paired_dataset(paired_dataset, cluster_labels):
+    """Split paired RNA and K4 cells into training and validation subsets."""
+    if cluster_labels.index.tolist() != paired_dataset.get_obs_labels():
+        raise ValueError("Cluster labels and paired dataset have different cell IDs or order")
+
+    train_idx, valid_idx = get_train_valid_indices(cluster_labels)
+    return Subset(paired_dataset, train_idx), Subset(paired_dataset, valid_idx)
