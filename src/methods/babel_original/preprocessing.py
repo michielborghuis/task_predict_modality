@@ -3,7 +3,7 @@ import logging
 import numpy as np
 import scanpy as sc
 from anndata import AnnData
-
+from scipy.sparse import csr_matrix
 
 def binarize_k4_counts(counts):
     binary = counts.copy()
@@ -82,3 +82,13 @@ def clip_rna_input(x: AnnData, clip: float = 0.5) -> None:
                 f"Got discordant values for clipping ends: {clip_low} {clip_high}"
             )
             x.X = np.clip(x.X, clip_low, clip_high)
+
+def get_size_norm_counts(x: AnnData) -> AnnData:
+    """Return size normalized RNA counts for the decoder target."""
+    size_norm_counts = AnnData(
+        csr_matrix(x.raw.X, copy=True),
+        obs=x.obs[[]].copy(),
+        var=x.var[[]].copy(),
+    )
+    sc.pp.normalize_total(size_norm_counts, inplace=True)
+    return size_norm_counts
