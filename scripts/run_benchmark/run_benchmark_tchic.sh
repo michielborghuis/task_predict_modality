@@ -6,14 +6,14 @@ set -euo pipefail # bash settings
 REPO=$(git rev-parse --show-toplevel)
 SCRIPT=$(realpath "${BASH_SOURCE[0]}")
 
-METHOD="random_predict"
+METHOD="babel_original"
 RUN_NUMBER="001"
 DATASET="h3k4me3_genelevel_dev"
 
 PREPARATION_NUMBER="002"
 
-PREPARED="$REPO/outputs/tchic/prepared/$DATASET/preparation_$PREPARATION_NUMBER/published" # 4 input files
-RUNTIME="$REPO/scripts/run_benchmark/mean_per_gene.config" # runtime configs
+PREPARED="$HOME/thesis/benchmark/task_predict_modality_upstream_validation/outputs/tchic/prepared/$DATASET/preparation_$PREPARATION_NUMBER/published" # 4 input files
+RUNTIME="$REPO/scripts/run_benchmark/babel_original_dev.config" # runtime configs
 WORKFLOW="$REPO/target_benchmark_complete/nextflow/workflows/run_benchmark" # workflow to run
 
 # Derived output directory
