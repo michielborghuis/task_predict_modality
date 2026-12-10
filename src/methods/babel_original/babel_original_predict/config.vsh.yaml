@@ -1,0 +1,31 @@
+__merge__: /src/api/comp_method_predict.yaml
+name: babel_original_predict
+
+resources:
+  - path: script.py
+    type: python_script
+  - path: ../model.py
+    dest: babel_original/model.py
+  - path: ../activations.py
+    dest: babel_original/activations.py
+  - path: ../model_utils.py
+    dest: babel_original/model_utils.py
+  - path: ../preprocessing.py
+    dest: babel_original/preprocessing.py
+  - path: ../chrom_utils.py
+    dest: babel_original/chrom_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      - type: python
+        packages:
+          - skorch>=0.15
+          - scanpy>=1.9
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [highmem, hightime, midcpu, midgpu]
