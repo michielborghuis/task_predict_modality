@@ -7,10 +7,6 @@ import pandas as pd
 
 import anndata as ad
 
-from babel_original.model import AssymSplicedAutoEncoder
-from babel_original.chrom_utils import get_chrom_split_features
-from babel_original.preprocessing import binarize_k4_counts
-
 ## VIASH START
 par = {
     "input_test_mod1": "test_mod1.h5ad",
@@ -21,6 +17,10 @@ meta = {"resources_dir": "src/methods"}
 ## VIASH END
 
 sys.path.insert(0, meta["resources_dir"])
+
+from babel_original.model import AssymSplicedAutoEncoder
+from babel_original.chrom_utils import get_chrom_split_features
+from babel_original.preprocessing import binarize_k4_counts
 
 with open(par["input_model"], "rb") as f:
     bundle = pickle.load(f)
