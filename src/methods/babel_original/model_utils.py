@@ -1,3 +1,11 @@
+REDUCE_LR_ON_PLATEAU_PARAMS = {
+    "mode": "min",
+    "factor": 0.1,
+    "patience": 10,
+    "min_lr": 1e-6,
+}
+
+
 def recursive_to_device(t, device="cpu"):
     """Recursively transfer t to the given device"""
     if isinstance(t, tuple) or isinstance(t, list):

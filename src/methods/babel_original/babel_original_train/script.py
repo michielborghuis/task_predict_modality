@@ -2,6 +2,7 @@ import sys
 import anndata as ad
 import torch
 from skorch.helper import predefined_split
+import skorch.callbacks
 
 ## VIASH START
 par = {
@@ -12,8 +13,9 @@ par = {
     "optim": "adam",
     "lr": 0.01,
     "batchsize": 512,
-    "max_epochs": 1,
+    "max_epochs": 3,
     "seed": 182822,
+    "earlystop": 25,
 }
 meta = {"resources_dir": "src/methods"}
 ## VIASH END
@@ -22,7 +24,7 @@ sys.path.insert(0, meta["resources_dir"])
 
 from babel_original.datasets import K4Dataset, RNADataset, PairedDataset
 from babel_original.split import get_leiden_labels, split_paired_dataset
-from babel_original import activations, losses, model
+from babel_original import activations, losses, model, model_utils
 
 
 adata_k4 = ad.read_h5ad(par["input_train_mod1"])
@@ -65,6 +67,20 @@ spliced_net = model.SplicedAutoEncoderSkorchNet(
     device="cuda" if torch.cuda.is_available() else "cpu",
     batch_size=par["batchsize"],
     max_epochs=par["max_epochs"],
+        callbacks=[
+        skorch.callbacks.EarlyStopping(patience=par["earlystop"]),
+        skorch.callbacks.LRScheduler(
+            policy=torch.optim.lr_scheduler.ReduceLROnPlateau,
+            monitor="train_loss",
+            **model_utils.REDUCE_LR_ON_PLATEAU_PARAMS,
+        ),
+        skorch.callbacks.GradientNormClipping(gradient_clip_value=5),
+        skorch.callbacks.Checkpoint(
+            dirname="checkpoints",
+            fn_prefix="net_",
+            monitor="valid_loss_best",
+        ),
+    ],
     train_split=predefined_split(valid_dataset),
 )
 
