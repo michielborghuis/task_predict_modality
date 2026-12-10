@@ -20,6 +20,8 @@ resources:
     dest: babel_original/preprocessing.py
   - path: ../split.py
     dest: babel_original/split.py
+  - path: ../model_utils.py
+    dest: babel_original/model_utils.py
 
 # Defaults from BABEL's bin/train_model.py.
 arguments:
