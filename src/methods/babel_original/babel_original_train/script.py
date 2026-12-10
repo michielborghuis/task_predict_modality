@@ -3,6 +3,7 @@ import anndata as ad
 import torch
 from skorch.helper import predefined_split
 import skorch.callbacks
+import pickle
 
 ## VIASH START
 par = {
@@ -16,6 +17,7 @@ par = {
     "max_epochs": 3,
     "seed": 182822,
     "earlystop": 25,
+    "output": "model.pkl",
 }
 meta = {"resources_dir": "src/methods"}
 ## VIASH END
@@ -85,3 +87,22 @@ spliced_net = model.SplicedAutoEncoderSkorchNet(
 )
 
 spliced_net.fit(train_dataset, y=None)
+
+# Use the weights saved at the lowest validation loss.
+best_weights = torch.load(
+    "checkpoints/net_params.pt", map_location="cpu", weights_only=True
+)
+
+bundle = {
+    "state_dict": best_weights,
+    "hidden_dim": par["hidden"],
+    "n_genes": n_genes,
+    "chrom_counts": chrom_counts,
+    "chrom_groups": k4_dataset.chrom_groups,
+    "k4_var_names": list(adata_k4.var_names),
+    "rna_var_names": list(adata_rna.var_names),
+    "size_factor_median": float(rna_dataset.data_raw.uns["median_counts"]),
+}
+
+with open(par["output"], "wb") as f:
+    pickle.dump(bundle, f, protocol=4)
