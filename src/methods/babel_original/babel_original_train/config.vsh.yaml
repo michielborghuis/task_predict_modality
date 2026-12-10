@@ -1,0 +1,70 @@
+__merge__: /src/api/comp_method_train.yaml
+name: babel_original_train
+
+resources:
+  - path: script.py
+    type: python_script
+  - path: ../model.py
+    dest: model.py
+  - path: ../activations.py
+    dest: activations.py
+  - path: ../datasets.py
+    dest: babel_original/datasets.py
+  - path: ../chrom_utils.py
+    dest: babel_original/chrom_utils.py
+  - path: ../preprocessing.py
+    dest: babel_original/preprocessing.py
+  - path: ../split.py
+    dest: babel_original/split.py
+
+# Defaults from BABEL's bin/train_model.py.
+arguments:
+  - name: "--hidden"
+    type: integer
+    default: 16
+    description: Hidden dimensions.
+  - name: "--lossweight"
+    type: double
+    default: 1.33
+    description: Relative loss weight.
+  - name: "--optim"
+    type: string
+    default: adam
+    description: Optimizer to use.
+  - name: "--lr"
+    type: double
+    default: 0.01
+    description: Learning rate.
+  - name: "--batchsize"
+    type: integer
+    default: 512
+    description: Batch size.
+  - name: "--earlystop"
+    type: integer
+    default: 25
+    description: Early stopping after N epochs.
+  - name: "--max_epochs"
+    type: integer
+    default: 500
+    description: Maximum number of training epochs.
+  - name: "--seed"
+    type: integer
+    default: 182822
+    description: Random seed to use.
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      - type: python
+        packages:
+          - skorch>=0.15
+          - scanpy>=1.9
+          - scikit-learn>=1.1
+          - leidenalg
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [highmem, hightime, midcpu, gpu]
