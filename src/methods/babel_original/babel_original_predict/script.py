@@ -3,6 +3,7 @@ import sys
 import torch
 import numpy as np
 from scipy import sparse
+import pandas as pd
 
 import anndata as ad
 
@@ -63,3 +64,17 @@ with torch.no_grad():
 
         encoded_k4 = model.encoder2(k4_blocks)
         rna_mean[start:stop] = model.decoder1(encoded_k4)[0].cpu().numpy()
+
+# Convert BABEL's size-normalized RNA means to the benchmark's log CP10k scale.
+normalized = np.log1p(rna_mean * (10_000 / bundle["size_factor_median"]))
+
+prediction = ad.AnnData(
+    obs=adata_k4.obs.copy(),
+    var=pd.DataFrame(index=bundle["rna_var_names"]),
+    layers={"normalized": normalized},
+    uns={
+        "dataset_id": adata_k4.uns["dataset_id"],
+        "method_id": "babel_original",
+    },
+)
+prediction.write_h5ad(par["output"], compression="gzip")
