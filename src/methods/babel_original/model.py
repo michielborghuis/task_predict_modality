@@ -3,7 +3,7 @@ from typing import List, Tuple, Union
 import torch
 from torch import nn
 
-import activations
+from . import activations
 import logging
 
 class ChromEncoder(nn.Module):

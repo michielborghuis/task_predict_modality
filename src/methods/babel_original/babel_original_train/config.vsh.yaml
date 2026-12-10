@@ -5,9 +5,13 @@ resources:
   - path: script.py
     type: python_script
   - path: ../model.py
-    dest: model.py
+    dest: babel_original/model.py
   - path: ../activations.py
-    dest: activations.py
+    dest: babel_original/activations.py
+  - path: ../losses.py
+    dest: babel_original/losses.py
+  - path: ../layers.py
+    dest: babel_original/layers.py
   - path: ../datasets.py
     dest: babel_original/datasets.py
   - path: ../chrom_utils.py
