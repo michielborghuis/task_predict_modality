@@ -20,6 +20,7 @@ methods = [
   novel,
   simple_mlp,
   babel,
+  babel_original,
   senkin_tmp,
   scbutterfly,
   ss_opm

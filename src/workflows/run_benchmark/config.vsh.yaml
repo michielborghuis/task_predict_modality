@@ -75,6 +75,7 @@ dependencies:
   - name: methods/novel
   - name: methods/simple_mlp
   - name: methods/babel
+  - name: methods/babel_original
   - name: methods/senkin_tmp
   - name: methods/scbutterfly
   - name: methods/ss_opm
