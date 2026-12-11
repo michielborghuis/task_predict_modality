@@ -71,7 +71,7 @@ normalized = np.log1p(rna_mean * (10_000 / bundle["size_factor_median"]))
 prediction = ad.AnnData(
     obs=adata_k4.obs.copy(),
     var=pd.DataFrame(index=bundle["rna_var_names"]),
-    layers={"normalized": normalized},
+    layers={"normalized": sparse.csc_matrix(normalized)},
     uns={
         "dataset_id": adata_k4.uns["dataset_id"],
         "method_id": "babel_original",
