@@ -7,7 +7,7 @@ REPO=$(git rev-parse --show-toplevel)
 SCRIPT=$(realpath "${BASH_SOURCE[0]}")
 
 METHOD="babel_original"
-RUN_NUMBER="001"
+RUN_NUMBER="002"
 DATASET="h3k4me3_genelevel_dev"
 
 PREPARATION_NUMBER="002"
@@ -47,7 +47,8 @@ cd "$RUN"
 export NXF_SYNTAX_PARSER=v1 # nextflow syntax parser
 export NXF_ANSI_LOG=false # plain text terminal output
 
-nextflow run "$WORKFLOW" \
+/usr/bin/time -f 'elapsed_seconds=%e' -o "$RUN/runtime.txt" \
+  nextflow run "$WORKFLOW" \
   -profile singularity \
   -c "$RUN/runtime.config" \
   -work-dir "$RUN/work" \
