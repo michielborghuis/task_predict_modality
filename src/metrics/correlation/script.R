@@ -30,8 +30,9 @@ expect_true(
 
 cat("Computing correlation metrics\n")
 # Wrangle data
-tv <- ad_sol$layers[["normalized"]]
-pv <- ad_pred$layers[["normalized"]]
+# dynutils < 1.0.13 ranks a CSR matrix (dgRMatrix) along the wrong axis
+tv <- methods::as(ad_sol$layers[["normalized"]], "CsparseMatrix")
+pv <- methods::as(ad_pred$layers[["normalized"]], "CsparseMatrix")
 
 # score non-finite predictions as zero, like the zero-variance case below
 pv_values <- if (methods::is(pv, "sparseMatrix")) pv@x else pv
