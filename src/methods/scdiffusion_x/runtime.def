@@ -1,0 +1,28 @@
+Bootstrap: localimage
+From: {{ BASE }}
+
+%files
+    src/methods/scdiffusion_x/requirements.txt /opt/requirements.txt
+
+%post
+    set -eu
+
+    python3 -m pip install --no-cache-dir uv==0.9.18
+
+    export UV_PYTHON_INSTALL_DIR=/opt/python
+    export UV_NO_CACHE=1
+    export UV_LINK_MODE=copy
+
+    # Use a separate Python environment for scDiffusion-X.
+    uv venv --python 3.10.19 /opt/scdiffusion
+
+    # Install the package versions from the tested environment.
+    uv pip sync --python /opt/scdiffusion/bin/python \
+        /opt/requirements.txt
+
+%environment
+    export PATH="/opt/scdiffusion/bin:$PATH"
+    export PYTHONNOUSERSITE=1
+
+%test
+    uv pip check --no-cache --python /opt/scdiffusion/bin/python
