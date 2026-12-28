@@ -50,3 +50,21 @@ def prepare_training_data(adata_k4, adata_rna):
 
     # scDiffusion-X expects the chromatin data under "atac".
     return MuData({"rna": rna, "atac": k4})
+
+
+def split_training_data(mdata):
+    """Use Leiden cluster 0 for internal validation."""
+    labels = mdata["rna"].obs["leiden"]
+
+    if labels.isna().any():
+        raise ValueError("Missing Leiden labels")
+
+    valid = (labels == "0").to_numpy()
+
+    if not valid.any() or valid.all():
+        raise ValueError("Empty training or validation set")
+
+    train_data = mdata[~valid, :].copy()
+    valid_data = mdata[valid, :].copy()
+
+    return train_data, valid_data
