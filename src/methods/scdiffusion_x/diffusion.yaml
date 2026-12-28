@@ -1,0 +1,34 @@
+# Settings from scDiffusion-X's multimodal_train_translation.sh.
+model:
+  rna_dim: [1, 150]
+  atac_dim: [1, 200]
+  num_channels: 160
+  num_res_blocks: 1
+  num_head_channels: -1
+  cross_attention_resolutions: "2,4,8"
+  cross_attention_windows: "1,4,8"
+  cross_attention_shift: true
+  dropout: 0.0
+  learn_sigma: false
+  resblock_updown: true
+  use_scale_shift_norm: true
+  use_fp16: false
+  diffusion_steps: 1000
+  noise_schedule: linear
+  num_class: null
+
+dataset:
+  condition: leiden
+  num_workers: 4
+
+training:
+  batch_size: 64
+  microbatch: -1
+  lr: 0.0001
+  weight_decay: 0.0001
+  lr_anneal_steps: 800000
+  ema_rate: "0.9999"
+  schedule_sampler: uniform
+  log_interval: 100
+  save_interval: 200000
+  sample_fn: dpm_solver++
