@@ -117,7 +117,12 @@ def train_diffusion(train_path, ae_path, encoder_config, output_dir,
                 sample_fn=training["sample_fn"],
             )
 
-            trainer.run_loop()
+            # Originally the autoencoders and the diffusion model are trained in separate scripts.
+            # Here, they are trained in the same script, and the autoencoder import causes anomaly
+            # detection to stay on after training the autoencoders.
+            # This slows diffusion training down massively, so we turn it off.
+            with torch.autograd.set_detect_anomaly(False):
+                trainer.run_loop()
 
     finally:
         if dist.is_initialized():
