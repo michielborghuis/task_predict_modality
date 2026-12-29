@@ -1,0 +1,36 @@
+__merge__: /src/api/comp_method_train.yaml
+name: scdiffusion_x_train
+
+resources:
+  - path: script.py
+    type: python_script
+  - path: ../preprocessing.py
+    dest: scdiffusion_x/preprocessing.py
+  - path: ../autoencoder.py
+    dest: scdiffusion_x/autoencoder.py
+  - path: ../autoencoder.yaml
+    dest: scdiffusion_x/autoencoder.yaml
+  - path: ../diffusion.py
+    dest: scdiffusion_x/diffusion.py
+  - path: ../diffusion.yaml
+    dest: scdiffusion_x/diffusion.yaml
+
+arguments:
+  - name: "--max_epochs"
+    type: integer
+    min: 1
+    description: Maximum number of autoencoder training epochs.
+  - name: "--test_steps"
+    type: integer
+    min: 1
+    description: Number of diffusion training iterations for short tests.
+
+# Nextflow selects our local Apptainer container.
+engines:
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [highmem, veryhightime, midcpu, gpu]
