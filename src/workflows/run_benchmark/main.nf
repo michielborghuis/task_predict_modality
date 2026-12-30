@@ -21,6 +21,7 @@ methods = [
   simple_mlp,
   babel,
   babel_original,
+  scdiffusion_x,
   senkin_tmp,
   scbutterfly,
   ss_opm
