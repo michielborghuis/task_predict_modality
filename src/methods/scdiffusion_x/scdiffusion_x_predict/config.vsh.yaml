@@ -1,0 +1,32 @@
+__merge__: /src/api/comp_method_predict.yaml
+name: scdiffusion_x_predict
+
+resources:
+  - path: script.py
+    type: python_script
+  - path: ../preprocessing.py
+    dest: scdiffusion_x/preprocessing.py
+  - path: ../prediction.py
+    dest: scdiffusion_x/prediction.py
+
+arguments:
+  - name: "--batch_size"
+    type: integer
+    default: 2000
+    min: 1
+    description: Number of cells per prediction batch.
+  - name: "--n_generations"
+    type: integer
+    default: 5
+    min: 1
+    description: Number of RNA predictions to average per cell.
+
+# Nextflow selects the local Apptainer container.
+engines:
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [highmem, midtime, midcpu, gpu]
